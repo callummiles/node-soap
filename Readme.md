@@ -1577,6 +1577,86 @@ ignoredNamespaces: true
 }
 ```
 
+## Converting SOAP to REST API
+
+This repository includes an example of how to convert SOAP operations to REST API endpoints using Express.js. The example demonstrates converting the `GetLastTradePrice` SOAP operation to a JSON-based REST endpoint.
+
+### REST API Example
+
+The REST API implementation can be found in `test/rest-api-test.js`. It provides:
+
+- **Endpoint**: `POST /api/trade-price`
+- **Request Format**: JSON body with `tickerSymbol` parameter
+  ```json
+  {
+    "tickerSymbol": "AAPL"
+  }
+  ```
+- **Response Format**: JSON with price and optional tax/other fields
+  ```json
+  {
+    "price": 19.56,
+    "tax": -1.23,
+    "other": 20.001
+  }
+  ```
+
+### Key Conversion Patterns
+
+#### SOAP Headers → HTTP Headers
+SOAP headers are mapped to HTTP headers:
+- SOAP `SomeToken` header → HTTP `x-some-token` header
+
+#### SOAP Faults → HTTP Error Responses
+SOAP faults are converted to appropriate HTTP status codes with JSON error messages:
+
+**SOAP Fault v1.2** converts to HTTP 400:
+```json
+{
+  "error": "Processing Error",
+  "code": "soap:Sender",
+  "subcode": "rpc:BadArguments"
+}
+```
+
+**SOAP Fault v1.1** converts to HTTP 400:
+```json
+{
+  "error": "Error while processing arguments",
+  "code": "soap:Client.BadArguments"
+}
+```
+
+Server errors throw HTTP 500 with error details.
+
+#### Supported Execution Patterns
+The REST endpoint replicates all SOAP execution patterns:
+- Synchronous responses
+- Asynchronous callback-based responses
+- Promise-based responses (both resolved and rejected)
+- Custom header handling
+- Error handling and fault conversion
+
+### Example Usage
+
+```javascript
+const axios = require('axios');
+
+const response = await axios.post('http://localhost:8000/api/trade-price', {
+  tickerSymbol: 'AAPL'
+});
+console.log(response.data);
+
+const tokenResponse = await axios.post(
+  'http://localhost:8000/api/trade-price',
+  { tickerSymbol: 'ANY' },
+  { headers: { 'x-some-token': '42.50' } }
+);
+console.log(tokenResponse.data);
+```
+
+See `test/rest-api-test.js` for the complete implementation and test coverage.
+
 ## Contributors
 
 - Author: [Vinay Pulim](https://github.com/vpulim)
